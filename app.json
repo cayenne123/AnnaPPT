@@ -1,0 +1,9 @@
+{
+  "slug": "brief-to-slides",
+  "name": "汇报成稿",
+  "version": "0.1.0",
+  "tagline": "从实验记录生成可核对的三页组会汇报",
+  "description": "核对来源、编辑文字、切换模板并导出可编辑 PowerPoint。",
+  "category": "productivity",
+  "pricing_model": "free"
+}

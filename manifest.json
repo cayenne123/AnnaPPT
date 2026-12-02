@@ -1,0 +1,23 @@
+{
+  "schema": 2,
+  "required_executas": [],
+  "optional_executas": [],
+  "ui": {
+    "bundle": {
+      "format": "static-spa",
+      "entry": "index.html",
+      "external_origins": []
+    },
+    "views": [
+      {
+        "name": "main",
+        "title": "汇报成稿",
+        "default": true,
+        "default_size": {
+          "w": 1080,
+          "h": 780
+        }
+      }
+    ]
+  }
+}
