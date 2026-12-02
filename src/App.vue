@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { exampleDeck, layoutIssue, sampleNotes, type Deck } from './deck'
 import { templates, type Theme } from './templates'
 import { generate } from './anna'
+import SlidePreview from './components/SlidePreview.vue'
 
 const notes = ref('')
 const deck = ref<Deck>()
@@ -76,31 +77,46 @@ function checkNumbers(text:string, ids:number[]) {
     <small v-if="deck">重新生成成功后将替换当前草稿。</small>
   </div>
   <fieldset><legend>汇报模板</legend><label v-for="t in templates" :key="t.id" class="swatch">
-    <input type="radio" name="theme" :checked="theme.id===t.id" @change="theme=t"><i :style="{background:'#'+t.accent}"></i>{{t.name}}</label></fieldset>
+    <input type="radio" name="theme" :checked="theme.id===t.id" @change="theme=t">
+    <span class="palette" aria-hidden="true"><i v-for="color in [t.hero,t.soft,t.paper]" :key="color" :style="{background:'#'+color}"></i></span>
+    {{t.name}}</label></fieldset>
   <div role="status" aria-live="polite">{{status}}</div>
   <section v-if="deck && page">
     <div class="bar"><h2>{{example?'示例草稿':'汇报草稿'}}</h2><span v-if="cu!==undefined">本次生成 {{cu}} CU</span>
       <button :disabled="exporting || busy" @click="download">下载 PowerPoint</button></div>
     <div class="workspace" :style="{'--paper':'#'+theme.paper,'--ink':'#'+theme.ink,'--accent':'#'+theme.accent}">
       <nav aria-label="幻灯片"><button v-for="(p,i) in deck.pages" :key="p.section" :class="{selected:current===i}" @click="current=i;status=''">
-        <span class="thumb" :class="{dark:theme.id==='research' && i===0}"><small>{{p.section}}</small><b>{{p.title}}</b><i v-for="(_,j) in p.items" :key="j"></i></span>
+        <SlidePreview :page="p" :index="i" :theme="theme" aria-hidden="true" />
         {{i+1}} · {{p.section}}</button></nav>
-      <div><article class="slide" :class="{dark:theme.id==='research' && current===0}">
-        <small>{{page.section}}</small><h3>{{page.title}}</h3><p v-for="(item,i) in page.items" :key="i">{{item.text || '待补充'}}</p><footer>0{{current+1}} / 03</footer>
-      </article>
+      <div><SlidePreview :page="page" :index="current" :theme="theme" />
       <div :key="current" class="editor"><label>页面标题<input v-model="page.title"></label>
         <details><summary>查看标题依据（{{page.titleSourceIds.length}}）</summary>
           <blockquote v-for="id in page.titleSourceIds" :key="id">[{{id}}] {{deck.sources[id-1]}}</blockquote>
           <small v-if="!page.titleSourceIds.length">标题未附有效依据。</small></details>
         <small v-if="checkNumbers(page.title,page.titleSourceIds)">请核对标题中的数字。</small>
-        <div v-for="(item,i) in page.items" :key="i"><label>要点 {{i+1}}<textarea v-model="item.text" rows="2" placeholder="材料中缺少这一部分，可手动补充"></textarea></label>
+        <div v-for="(item,i) in page.items" :key="i"><label v-if="item.label !== undefined">要点 {{i+1}} 标签<input v-model.trim="item.label"></label>
+        <label>要点 {{i+1}}<textarea v-model="item.text" rows="2" placeholder="材料中缺少这一部分，可手动补充"></textarea></label>
         <details><summary>查看依据（{{item.sourceIds.length}}）</summary>
           <blockquote v-for="id in item.sourceIds" :key="id">[{{id}}] {{deck.sources[id-1]}}</blockquote>
           <small v-if="item.missingSource">依据缺失，请核对或补充。</small></details>
-        <small v-if="checkNumbers(item.text,item.sourceIds)">请核对数字：引用原句中未找到对应数值。</small></div>
+        <small v-if="checkNumbers([item.label,item.text].filter(Boolean).join(' '),item.sourceIds)">请核对数字：引用原句中未找到对应数值。</small></div>
         <small v-if="layoutIssue(page)">{{layoutIssue(page)}}</small>
       </div></div>
     </div>
   </section>
 </main>
 </template>
+
+<style scoped>
+.palette {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #0002;
+  border-radius: 4px;
+}
+.palette i {
+  width: 12px;
+  height: 19px;
+  border-radius: 0;
+}
+</style>

@@ -1,31 +1,30 @@
 import pptxgen from 'pptxgenjs'
 import type { Deck } from './deck'
 import type { Theme } from './templates'
+import { slideLayout } from './slideLayout.ts'
 
 export function createDeck(deck: Deck, theme: Theme) {
   const ppt = new pptxgen()
   ppt.layout = 'LAYOUT_WIDE'
   ppt.title = deck.pages[0]!.title
-  deck.pages.forEach((page, index) => {
-    const slide = ppt.addSlide()
-    const dark = theme.id === 'research' && index === 0
-    const ink = dark ? 'FFFFFF' : theme.ink
-    const accent = dark ? 'BDD0FF' : theme.accent
-    slide.background = {color: dark ? theme.ink : theme.paper}
-    const rule = (x:number,y:number,w:number,h:number,color:string) =>
-      slide.addShape('rect',{x,y,w,h,line:{transparency:100},fill:{color}})
-    const text = (value:string,x:number,y:number,w:number,h:number,size:number,color:string,bold=false) =>
-      slide.addText(value,{x,y,w,h,margin:0,fontFace:'Microsoft YaHei',fontSize:size,color,bold,valign:'middle',fit:'shrink',lang:'zh-CN'})
-    rule(.74,.5,11.86,.035,accent)
-    text(page.section,.76,.74,10,.5,17,accent,true)
-    text(page.title,.74,1.35,11.84,1.05,32,ink,true)
-    const items = page.items.filter(item=>item.text.trim())
-    items.forEach((item,i)=>{
-      const y = 2.76 + i*1.12
-      rule(.78,y,.055,.87,accent)
-      text(item.text,1.1,y-.04,11.28,.98,20,ink)
-    })
-    text(String(index+1).padStart(2,'0')+' / 03',11.46,6.77,1.05,.3,11,accent)
+  deck.pages.forEach((page,index)=>{
+    const slide=ppt.addSlide()
+    const layout=slideLayout(page,index,theme)
+    slide.background={color:layout.background}
+    for (const e of layout.elements) {
+      const bounds={x:e.x/72,y:e.y/72,w:e.w/72,h:e.h/72}
+      if(e.kind==='box') slide.addShape('rect',{...bounds,line:{transparency:100},fill:{color:e.color}})
+      if(e.kind==='text') slide.addText(e.value,{...bounds,margin:0,fontFace:'Microsoft YaHei',fontSize:e.size,color:e.color,bold:e.bold,valign:'middle',fit:'shrink',lang:'zh-CN'})
+      if(e.kind==='table') {
+        const rows=e.rows.map((row,i)=>row.map((value,j)=>({text:value,options:{
+          fill:{color:i===0?theme.hero:i===1?theme.soft:theme.paper},
+          color:i===0?'FFFFFF':theme.ink,bold:i===0||j>0,
+        }})))
+        slide.addTable(rows,{...bounds,colW:Array(3).fill(bounds.w/3),rowH:bounds.h/3,
+          fontFace:'Microsoft YaHei',fontSize:23,align:'center',valign:'middle',margin:0.05,
+          border:{type:'solid',color:theme.line,pt:0.7},autoPage:false})
+      }
+    }
   })
   return ppt
 }
